@@ -128,7 +128,7 @@ services:
       - ${MURDOCK_PORT}:8081
       - 9982:9982
     volumes:
-      - ${PWD}/traefik:/etc/traefik
+      - ./traefik:/etc/traefik
     environment:
       - MURDOCK_PROJECT=${COMPOSE_PROJECT_NAME}
     logging:
