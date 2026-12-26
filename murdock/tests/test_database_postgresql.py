@@ -112,4 +112,20 @@ async def test_database_postgres(caplog):
         == (await db.find_jobs(JobQueryModel(after=time_after.strftime("%Y-%m-%d"))))[0]
     )
 
+    # Fields without a value are NULL in the database
+    prinfo_partial = prinfo.model_copy(
+        update={
+            "number": prnum + 1,
+            "merge_commit": None,
+            "state": None,
+            "is_merged": None,
+        }
+    )
+    await db.insert_job(MurdockJob(commit, pr=prinfo_partial))
+    query = JobQueryModel(prnum=prnum + 1)
+    assert await db.update_jobs(query, "commit.tree", None) == 1
+    search_jobs = await db.find_jobs(query)
+    assert search_jobs[0].prinfo == prinfo_partial
+    assert search_jobs[0].commit.tree is None
+
     await db.close()

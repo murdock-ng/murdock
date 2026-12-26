@@ -155,7 +155,7 @@ class MurdockJob:
 
     @staticmethod
     def to_db_entry(job):
-        return job.model().dict(exclude_none=True)
+        return job.model().model_dump(exclude_none=True)
 
     @staticmethod
     def finished_model(entry: dict) -> JobModel:

@@ -333,8 +333,8 @@ def test_to_db_entry():
         output_text_url=job.output_text_url,
         work_dir=job.work_dir,
         status=job.status,
-        prinfo=job.pr.dict(),
-        commit=commit.dict(),
+        prinfo=job.pr.model_dump(),
+        commit=commit.model_dump(),
         fasttracked=False,
         trigger="api",
         triggered_by="user",
@@ -355,7 +355,7 @@ def test_to_db_entry():
             "CI_PULL_USER": "test_user",
         },
     )
-    assert MurdockJob.to_db_entry(job) == expected_model.dict(exclude_none=True)
+    assert MurdockJob.to_db_entry(job) == expected_model.model_dump(exclude_none=True)
 
 
 def test_finished_model():
@@ -369,8 +369,8 @@ def test_finished_model():
         "output_text_url": "output.txt",
         "work_dir": "/tmp",
         "status": {"status": "test"},
-        "prinfo": prinfo.dict(),
-        "commit": commit.dict(),
+        "prinfo": prinfo.model_dump(),
+        "commit": commit.model_dump(),
     }
     result = MurdockJob.finished_model(entry)
     assert result == JobModel(
@@ -382,8 +382,8 @@ def test_finished_model():
         output="job output",
         output_text_url="output.txt",
         status={"status": "test"},
-        prinfo=prinfo.dict(),
-        commit=commit.dict(),
+        prinfo=prinfo.model_dump(),
+        commit=commit.model_dump(),
     )
 
 

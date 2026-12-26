@@ -1,12 +1,41 @@
 import os
 import tempfile
 
-from typing import List, Optional, Dict
-from pydantic import Field, validator
-from pydantic_settings import BaseSettings
+from typing import Annotated, Any, Dict, List, Optional
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    field_validator,
+)
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class DatabaseSettings(BaseSettings):
+def _number_to_str(value: Any) -> Any:
+    return str(value) if isinstance(value, (int, float)) else value
+
+
+# Environment variables of a job. The numbers and booleans of the YAML and JSON
+# sources are converted to strings.
+EnvVars = Dict[str, Annotated[str, BeforeValidator(_number_to_str)]]
+
+
+class EnvSettings(BaseSettings):
+    """Settings of the server, from the environment or from the .env file."""
+
+    # The same .env file is used for all settings, so each class ignores the
+    # variables of the other ones. The default directories are not checked.
+    model_config = SettingsConfigDict(extra="ignore", validate_default=False)
+
+
+class RepositorySettings(BaseModel):
+    """Settings of a repository, from its .murdock.yml file."""
+
+    model_config = ConfigDict(extra="forbid", coerce_numbers_to_str=True)
+
+
+class DatabaseSettings(EnvSettings):
     type: str = Field(alias="MURDOCK_DB_TYPE", default="mongodb")
     host: str = Field(alias="MURDOCK_DB_HOST", default="localhost")
     port: int = Field(alias="MURDOCK_DB_PORT", default=0)
@@ -15,7 +44,7 @@ class DatabaseSettings(BaseSettings):
     password: str = Field(alias="MURDOCK_DB_AUTH_PASSWORD", default="hunter2")
 
 
-class GithubSettings(BaseSettings):
+class GithubSettings(EnvSettings):
     app_client_id: str = Field(alias="MURDOCK_GITHUB_APP_CLIENT_ID")
     app_client_secret: str = Field(alias="MURDOCK_GITHUB_APP_CLIENT_SECRET")
     repo: str = Field(alias="GITHUB_REPO")
@@ -23,7 +52,7 @@ class GithubSettings(BaseSettings):
     api_token: str = Field(alias="GITHUB_API_TOKEN")
 
 
-class CISettings(BaseSettings):
+class CISettings(EnvSettings):
     ready_label: str = Field(alias="CI_READY_LABEL", default="CI: ready for build")
     fasttrack_labels: List[str] = Field(
         alias="CI_FASTTRACK_LABELS",
@@ -31,7 +60,7 @@ class CISettings(BaseSettings):
     )
 
 
-class MailNotifierSettings(BaseSettings):
+class MailNotifierSettings(EnvSettings):
     recipients: List[str] = Field(alias="MURDOCK_NOTIFIER_MAIL_RECIPIENTS", default=[])
     server: str = Field(alias="MURDOCK_NOTIFIER_MAIL_SERVER", default="localhost")
     port: int = Field(alias="MURDOCK_NOTIFIER_MAIL_PORT", default=25)
@@ -40,12 +69,12 @@ class MailNotifierSettings(BaseSettings):
     password: str = Field(alias="MURDOCK_NOTIFIER_MAIL_PASSWORD", default="")
 
 
-class MatrixNotifierSettings(BaseSettings):
+class MatrixNotifierSettings(EnvSettings):
     room: str = Field(alias="MURDOCK_NOTIFIER_MATRIX_ROOM", default="")
     token: str = Field(alias="MURDOCK_NOTIFIER_MATRIX_TOKEN", default="")
 
 
-class NotifierSettings(BaseSettings):
+class NotifierSettings(EnvSettings):
     pr: List[str] = Field(alias="MURDOCK_NOTIFIER_PR_NOTIFIERS", default=["matrix"])
     branch: List[str] = Field(
         alias="MURDOCK_NOTIFIER_BRANCH_NOTIFIERS", default=["mail", "matrix"]
@@ -58,7 +87,7 @@ class NotifierSettings(BaseSettings):
     )
 
 
-class GlobalSettings(BaseSettings):
+class GlobalSettings(EnvSettings):
     project: str = Field(alias="MURDOCK_PROJECT", default="default")
     base_url: str = Field(alias="MURDOCK_BASE_URL", default="http://localhost:8000")
     work_dir: str = Field(alias="MURDOCK_WORK_DIR", default="/var/lib/murdock-data")
@@ -83,7 +112,7 @@ class GlobalSettings(BaseSettings):
         alias="MURDOCK_ACCEPTED_EVENTS", default=["push", "pull_request"]
     )
     num_workers: int = Field(alias="MURDOCK_NUM_WORKERS", default=1)
-    custom_env: Dict[str, str] = Field(alias="MURDOCK_CUSTOM_ENV", default=dict())
+    custom_env: EnvVars = Field(alias="MURDOCK_CUSTOM_ENV", default=dict())
     log_level: str = Field(alias="MURDOCK_LOG_LEVEL", default="DEBUG")
     uvicorn_access_log_output: str = Field(alias="UVICORN_LOG_LEVEL", default="INFO")
     log_output: str = Field(alias="MURDOCK_LOG_OUTPUT", default="console")
@@ -101,52 +130,54 @@ class GlobalSettings(BaseSettings):
     store_stopped_jobs: bool = Field(alias="MURDOCK_STORE_STOPPED_JOBS", default=True)
     enable_notifications: bool = Field(alias="MURDOCK_NOTIFIER_ENABLE", default=False)
 
-    @validator("work_dir")
-    def work_dir_exists(cls, path):
+    @field_validator("work_dir")
+    @classmethod
+    def work_dir_exists(cls, path: str) -> str:
         if not os.path.exists(path):
             raise ValueError(f"Work dir doesn't exist ({path})")
         return path
 
-    @validator("scripts_dir")
-    def scripts_dir_exists(cls, path):
+    @field_validator("scripts_dir")
+    @classmethod
+    def scripts_dir_exists(cls, path: str) -> str:
         if not os.path.exists(path):
             raise ValueError(f"Scripts dir doesn't exist ({path})")
         return path
 
 
-class PushSettings(BaseSettings):
+class PushSettings(RepositorySettings):
     branches: List[str] = Field(default=[])
     tags: List[str] = Field(default=[])
 
 
-class ArtifactCommentSettings(BaseSettings):
+class ArtifactCommentSettings(RepositorySettings):
     name: str = Field()
     readable_name: Optional[str] = Field(default=None)
 
 
-class PRSettings(BaseSettings):
+class PRSettings(RepositorySettings):
     enable_comments: bool = Field(default=False)
     sticky_comment: bool = Field(default=False)
     comment_artifacts: List[ArtifactCommentSettings] = Field(default=[])
     comment_footer: Optional[str] = Field(default=None)
 
 
-class CommitSettings(BaseSettings):
+class CommitSettings(RepositorySettings):
     skip_keywords: List[str] = Field(default=[])
 
 
-class TaskSettings(BaseSettings):
+class TaskSettings(RepositorySettings):
     name: Optional[str] = Field(default=None)
     image: Optional[str] = Field(default=None)
     command: Optional[str] = Field(default=None)
     env: dict = Field(default=dict())
 
 
-class MurdockSettings(BaseSettings):
+class MurdockSettings(RepositorySettings):
     push: PushSettings = Field(default=PushSettings())
     pr: PRSettings = Field(default=PRSettings())
     commit: CommitSettings = Field(default=CommitSettings())
-    env: Dict[str, str] = Field(default=dict())
+    env: EnvVars = Field(default=dict())
     failfast: bool = Field(default=False)
     artifacts: List[str] = Field(default=[])
     tasks: List[TaskSettings] = Field(default=[TaskSettings()])

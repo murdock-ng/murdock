@@ -250,7 +250,7 @@ class PostgresDatabase(Database):
         prinfo_state = None
         prinfo = None
         if job.prinfo is not None:
-            prinfo = job.prinfo.dict()
+            prinfo = job.prinfo.model_dump()
             prinfo_number = prinfo.pop("number")
             prinfo_state = prinfo.pop("state")
         runtime = timedelta(seconds=job.runtime) if job.runtime is not None else None

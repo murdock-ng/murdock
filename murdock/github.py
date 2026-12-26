@@ -285,5 +285,8 @@ async def fetch_murdock_config(commit: str) -> MurdockSettings:
 
         try:
             return MurdockSettings(**content)
-        except pydantic.error_wrappers.ValidationError:
+        except pydantic.ValidationError as exc:
+            logger.warning(
+                "Invalid config file, using default config", exception=str(exc)
+            )
             return MurdockSettings()

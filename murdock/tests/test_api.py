@@ -254,7 +254,7 @@ def test_remove_job(remove, job, code):
     response = client.delete("/job/abcdef")
     assert response.status_code == code
     if job is not None:
-        assert response.json() == job.dict(exclude_none=True)
+        assert response.json() == job.model_dump(exclude_none=True)
     else:
         assert response.json() == {"detail": "No job with uid 'abcdef' found"}
 
@@ -307,7 +307,7 @@ def test_remove_job_not_allowed(remove):
             test_job,
             {"Authorization": test_job.token},
             200,
-            test_job.model().dict(exclude_none=True),
+            test_job.model().model_dump(exclude_none=True),
             id="update_job_found",
         ),
     ],
@@ -367,7 +367,7 @@ def test_restart_job(restart, result, code):
     assert response.status_code == code
     restart.assert_called_with("123", "token")
     if result is not None:
-        assert response.json() == result.model().dict(exclude_none=True)
+        assert response.json() == result.model().model_dump(exclude_none=True)
     else:
         assert response.json() == {"detail": "Cannot restart job '123'"}
 
@@ -390,7 +390,7 @@ def test_delete_jobs(remove, result):
     response = client.delete(f"/jobs?before={before}")
     assert response.status_code == 200
     remove.assert_called_with(JobQueryModel(before=before))
-    assert response.json() == [job.dict(exclude_none=True) for job in result]
+    assert response.json() == [job.model_dump(exclude_none=True) for job in result]
 
 
 @pytest.mark.usefixtures("admin_not_allowed")
@@ -407,15 +407,15 @@ def test_delete_job_not_allowed(remove):
     "result",
     [
         [],
-        [test_job_queued.dict(exclude_none=True)],
+        [test_job_queued.model_dump(exclude_none=True)],
         [
-            test_job_queued.dict(exclude_none=True),
-            test_job_running.dict(exclude_none=True),
+            test_job_queued.model_dump(exclude_none=True),
+            test_job_running.model_dump(exclude_none=True),
         ],
         [
-            test_job_queued.dict(exclude_none=True),
-            test_job_running.dict(exclude_none=True),
-            test_job_finished.dict(exclude_none=True),
+            test_job_queued.model_dump(exclude_none=True),
+            test_job_running.model_dump(exclude_none=True),
+            test_job_finished.model_dump(exclude_none=True),
         ],
     ],
 )
@@ -436,7 +436,7 @@ def test_get_job(get_job, result):
     get_job.return_value = result
     response = client.get("/job/12345")
     assert response.status_code == 200
-    assert response.json() == result.dict(exclude_none=True)
+    assert response.json() == result.model_dump(exclude_none=True)
 
 
 @pytest.mark.usefixtures("push_allowed")
@@ -454,7 +454,7 @@ def test_start_manual_branch_job(start_branch_job, result, data, code):
     response = client.post("/job/branch", data=data)
     assert response.status_code == code
     if result is not None:
-        assert response.json() == result.dict(exclude_none=True)
+        assert response.json() == result.model_dump(exclude_none=True)
 
 
 @pytest.mark.parametrize(
@@ -476,7 +476,7 @@ def test_last_job(get_jobs, result, endpoint, code):
     response = client.get(f"/job/{endpoint}")
     assert response.status_code == code
     if result:
-        assert response.json() == result[0].dict(exclude_none=True)
+        assert response.json() == result[0].model_dump(exclude_none=True)
     else:
         assert "No matching job found" in response.json()["detail"]
 
@@ -519,7 +519,7 @@ def test_start_manual_tag_job(start_tag_job, result, data, code):
     response = client.post("/job/tag", data=data)
     assert response.status_code == code
     if result is not None:
-        assert response.json() == result.dict(exclude_none=True)
+        assert response.json() == result.model_dump(exclude_none=True)
 
 
 @pytest.mark.usefixtures("push_allowed")
@@ -537,7 +537,7 @@ def test_start_manual_commit_job(start_commit_job, result, data, code):
     response = client.post("/job/commit", data=data)
     assert response.status_code == code
     if result is not None:
-        assert response.json() == result.dict(exclude_none=True)
+        assert response.json() == result.model_dump(exclude_none=True)
 
 
 @mock.patch("murdock.murdock.Murdock.get_job")
