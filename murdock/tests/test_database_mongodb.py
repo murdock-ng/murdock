@@ -4,7 +4,6 @@ from ..database import Database, database, database_from_env
 from ..job import MurdockJob
 from ..models import CommitModel, PullRequestInfo, JobQueryModel
 
-
 commit = CommitModel(
     sha="test_commit", tree="test_tree", message="test message", author="test_user"
 )

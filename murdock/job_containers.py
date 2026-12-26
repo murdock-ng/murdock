@@ -9,16 +9,13 @@ class MurdockJobListBase(ABC):
     _jobs: List[Optional[MurdockJob]]
 
     @abstractproperty
-    def jobs(self) -> Sequence[Optional[MurdockJob]]:
-        ...  # pragma: nocover
+    def jobs(self) -> Sequence[Optional[MurdockJob]]: ...  # pragma: nocover
 
     @abstractmethod
-    def add(self, *jobs: MurdockJob) -> None:
-        ...  # pragma: nocover
+    def add(self, *jobs: MurdockJob) -> None: ...  # pragma: nocover
 
     @abstractmethod
-    def remove(self, job: MurdockJob) -> None:
-        ...  # pragma: nocover
+    def remove(self, job: MurdockJob) -> None: ...  # pragma: nocover
 
     def len(self) -> int:
         # Get the length of the generator without having to cast it to a list/tuple

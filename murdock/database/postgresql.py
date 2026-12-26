@@ -113,19 +113,16 @@ class PostgresDatabase(Database):
 
     @staticmethod
     async def _load_extensions(conn):
-        await conn.execute(
-            """
+        await conn.execute("""
             CREATE EXTENSION IF NOT EXISTS hstore;
-            """
-        )
+            """)
 
     async def _create_schema(self):
         async with self.db_pool.acquire() as conn:
             await self._load_extensions(conn)
 
             # Conditionally add new enum types
-            await conn.execute(
-                """
+            await conn.execute("""
                 DO $$
                 BEGIN
                     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'result_state') THEN
@@ -134,10 +131,8 @@ class PostgresDatabase(Database):
                     END IF;
                 END
                 $$;
-                """
-            )
-            await conn.execute(
-                """
+                """)
+            await conn.execute("""
                 DO $$
                 BEGIN
                     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'pr_state') THEN
@@ -146,12 +141,10 @@ class PostgresDatabase(Database):
                     END IF;
                 END
                 $$;
-                """
-            )
+                """)
 
             # Create main table
-            await conn.execute(
-                """
+            await conn.execute("""
                 CREATE TABLE IF NOT EXISTS jobs(
                     id serial PRIMARY KEY,
                     uuid UUID UNIQUE NOT NULL,
@@ -177,12 +170,10 @@ class PostgresDatabase(Database):
                     triggered_by TEXT,
                     artifacts TEXT[] DEFAULT '{}'::TEXT[]
                     );
-                """
-            )
+                """)
 
             # Create all indexes used with search queries
-            await conn.execute(
-                """
+            await conn.execute("""
                 CREATE INDEX IF NOT EXISTS prinfo_number_idx ON jobs (prinfo_number);
                 CREATE INDEX IF NOT EXISTS pr_state_idx ON jobs USING HASH (prinfo_state);
                 CREATE INDEX IF NOT EXISTS creation_time_idx ON jobs (creation_time);
@@ -194,8 +185,7 @@ class PostgresDatabase(Database):
                 CREATE INDEX IF NOT EXISTS commit_tree_idx ON jobs USING HASH (commit_tree);
                 CREATE INDEX IF NOT EXISTS commit_author_idx ON jobs USING HASH (commit_author);
                 CREATE INDEX IF NOT EXISTS prinfo_idx ON jobs USING HASH ((prinfo IS NOT NULL));
-                """
-            )
+                """)
 
     @staticmethod
     async def _init_conn(conn: asyncpg.Connection):

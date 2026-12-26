@@ -19,7 +19,6 @@ from murdock.github import (
     MAX_PAGES_COUNT,
 )
 
-
 commit = CommitModel(sha="test_commit", message="test message", author="test_user")
 prinfo = PullRequestInfo(
     title="test",

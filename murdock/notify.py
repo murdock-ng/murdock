@@ -18,8 +18,7 @@ from murdock.config import MAIL_NOTIFIER_CONFIG, MATRIX_NOTIFIER_CONFIG, NOTIFIE
 
 class NotifierBase(ABC):
     @abstractmethod
-    async def notify(self, job: MurdockJob):
-        ...  # pragma: no cover
+    async def notify(self, job: MurdockJob): ...  # pragma: no cover
 
 
 class MailNotifier(NotifierBase):

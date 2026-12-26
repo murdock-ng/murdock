@@ -44,7 +44,6 @@ from murdock.murdock import Murdock
 from murdock.log import LOGGER
 from murdock.github import check_permissions
 
-
 LOGGER.debug(
     "Configuration:\n"
     f"\nGLOBAL_CONFIG:\n{json.dumps(GLOBAL_CONFIG.dict(), indent=4)}\n"

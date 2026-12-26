@@ -91,7 +91,9 @@ class GlobalSettings(BaseSettings):
         alias="MURDOCK_MAX_FINISHED_LENGTH_DEFAULT", default=25
     )
     cancel_on_update: bool = Field(alias="MURDOCK_CANCEL_ON_UPDATE", default=True)
-    enable_commit_status: bool = Field(alias="MURDOCK_ENABLE_COMMIT_STATUS", default=True)
+    enable_commit_status: bool = Field(
+        alias="MURDOCK_ENABLE_COMMIT_STATUS", default=True
+    )
     commit_status_context: str = Field(
         alias="MURDOCK_COMMIT_STATUS_CONTEXT", default="Murdock"
     )

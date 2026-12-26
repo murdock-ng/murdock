@@ -13,7 +13,6 @@ from murdock.models import PullRequestInfo, CommitModel, JobModel
 from murdock.config import MurdockSettings
 from murdock.task import Task
 
-
 UNSAFE_ENVS = ["CI_JOB_TOKEN", "CI_SCRIPTS_DIR"]
 
 

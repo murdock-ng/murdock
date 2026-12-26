@@ -18,7 +18,6 @@ from murdock.job import MurdockJob
 from murdock.models import CommitModel
 from murdock.config import MurdockSettings
 
-
 MAX_PAGES_COUNT = 10
 
 

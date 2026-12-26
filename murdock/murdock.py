@@ -37,7 +37,6 @@ from murdock.github import (
 from murdock.database import database
 from murdock.notify import Notifier
 
-
 ALLOWED_ACTIONS = [
     "edited",
     "labeled",

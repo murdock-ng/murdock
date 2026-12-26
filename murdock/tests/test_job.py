@@ -10,7 +10,6 @@ from ..config import MurdockSettings
 from ..job import MurdockJob
 from ..models import CommitModel, JobModel, PullRequestInfo
 
-
 commit = CommitModel(
     sha="test_commit", tree="test_tree", message="test message", author="test_user"
 )

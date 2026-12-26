@@ -12,7 +12,6 @@ from ..job import MurdockJob
 from ..models import CommitModel, PullRequestInfo
 from ..notify import Notifier, MailNotifier, MatrixNotifier
 
-
 commit = CommitModel(
     sha="test_commit", tree="test_tree", message="test message", author="test_user"
 )

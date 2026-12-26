@@ -21,7 +21,6 @@ from ..models import (
     PullRequestInfo,
 )
 
-
 client = TestClient(app)
 commit = CommitModel(sha="test", tree="test", message="test message", author="test")
 prinfo = PullRequestInfo(
