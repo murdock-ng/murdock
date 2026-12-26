@@ -22,6 +22,7 @@ from ..models import (
 )
 
 client = TestClient(app)
+json_headers = {"Content-Type": "application/json"}
 commit = CommitModel(sha="test", tree="test", message="test message", author="test")
 prinfo = PullRequestInfo(
     title="test",
@@ -97,6 +98,15 @@ def admin_not_allowed():
     app.dependency_overrides[_check_admin_permissions] = without_admin
 
 
+@mock.patch("murdock.murdock.Murdock.shutdown")
+@mock.patch("murdock.murdock.Murdock.init")
+def test_startup_shutdown(init, shutdown):
+    with TestClient(app):
+        init.assert_called_once()
+        shutdown.assert_not_called()
+    shutdown.assert_called_once()
+
+
 def test_openapi_exists():
     response = client.get("/api")
     assert response.status_code == 200
@@ -147,7 +157,7 @@ def test_github_webhook(
     handle_push.return_value = handle_msg
     response = client.post(
         "/github/webhook",
-        data=json.dumps(event),
+        content=json.dumps(event),
         headers={
             "X-Hub-Signature-256": "sha256=c9f5bb344fb71f91afbac48f5afcd8421a3d0fbdddb3857a521e155cea75a43e",
             "X-Github-Event": event_type,
@@ -451,7 +461,7 @@ def test_get_job(get_job, result):
 @mock.patch("murdock.murdock.Murdock.start_branch_job")
 def test_start_manual_branch_job(start_branch_job, result, data, code):
     start_branch_job.return_value = result
-    response = client.post("/job/branch", data=data)
+    response = client.post("/job/branch", content=data, headers=json_headers)
     assert response.status_code == code
     if result is not None:
         assert response.json() == result.model_dump(exclude_none=True)
@@ -516,7 +526,7 @@ def test_last_branch_job_badge(get_jobs, jobs, state, code):
 @mock.patch("murdock.murdock.Murdock.start_tag_job")
 def test_start_manual_tag_job(start_tag_job, result, data, code):
     start_tag_job.return_value = result
-    response = client.post("/job/tag", data=data)
+    response = client.post("/job/tag", content=data, headers=json_headers)
     assert response.status_code == code
     if result is not None:
         assert response.json() == result.model_dump(exclude_none=True)
@@ -534,7 +544,7 @@ def test_start_manual_tag_job(start_tag_job, result, data, code):
 @mock.patch("murdock.murdock.Murdock.start_commit_job")
 def test_start_manual_commit_job(start_commit_job, result, data, code):
     start_commit_job.return_value = result
-    response = client.post("/job/commit", data=data)
+    response = client.post("/job/commit", content=data, headers=json_headers)
     assert response.status_code == code
     if result is not None:
         assert response.json() == result.model_dump(exclude_none=True)
@@ -552,10 +562,9 @@ def test_get_job_not_found(get_job):
 @mock.patch("murdock.murdock.Murdock.add_ws_client")
 def test_ws_client(add_ws_client, remove_ws_client, caplog):
     caplog.set_level(logging.DEBUG, logger="murdock")
-    with client.websocket_connect("/ws/status") as websocket:
+    with client.websocket_connect("/ws/status"):
         assert "websocket opening" in caplog.text
     assert "websocket connection opened" in caplog.text
-    websocket.close()
     assert "websocket connection closed" in caplog.text
     add_ws_client.assert_called_once()
     remove_ws_client.assert_called_once()

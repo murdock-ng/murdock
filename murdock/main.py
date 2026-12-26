@@ -1,8 +1,9 @@
+import contextlib
 import hmac
 import hashlib
 import json
 
-from typing import List
+from typing import AsyncIterator, List
 
 import httpx
 
@@ -58,9 +59,18 @@ LOGGER.debug(
 
 
 murdock = Murdock(repository=GITHUB_CONFIG.repo)
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    await murdock.init()
+    yield
+    await murdock.shutdown()
+
+
 app = FastAPI(
     debug=GLOBAL_CONFIG.log_level == "DEBUG",
-    on_shutdown=[murdock.shutdown],
+    lifespan=lifespan,
     title="Murdock API",
     description="This is the Murdock API",
     version="1.0.0",
@@ -80,11 +90,6 @@ app.mount(
     name="results",
 )
 murdock.instrumentator.instrument(app).expose(app, include_in_schema=False)
-
-
-@app.on_event("startup")
-async def startup():
-    await murdock.init()
 
 
 @app.post("/github/webhook", include_in_schema=False)

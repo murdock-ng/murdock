@@ -5,7 +5,7 @@ import logging
 import os
 from datetime import datetime
 
-from fastapi import WebSocket
+from fastapi import WebSocket, WebSocketDisconnect
 from prometheus_client import REGISTRY
 
 from murdock.murdock import Murdock
@@ -56,6 +56,19 @@ async def test_shutdown(caplog, murdock_mockdb):
     assert "Shutting down Murdock" in caplog.text
     murdock_mockdb.db.close.assert_called_once()
     mock_socket.close.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_notify_disconnected_client(caplog, murdock_mockdb):
+    disconnected = mock.Mock(spec=WebSocket)
+    disconnected.send_text.side_effect = WebSocketDisconnect(1006)
+    client = mock.Mock(spec=WebSocket)
+    murdock_mockdb.add_ws_client(disconnected)
+    murdock_mockdb.add_ws_client(client)
+    await murdock_mockdb.notify_message_to_clients("test")
+    client.send_text.assert_called_once_with("test")
+    assert "Could not send msg to websocket client" in caplog.text
+    assert murdock_mockdb.clients == [client]
 
 
 TEST_SCRIPT = """#!/bin/bash
