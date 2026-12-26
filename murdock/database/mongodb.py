@@ -1,9 +1,6 @@
-import asyncio
-
 from typing import List, Optional, Any
 
 import pymongo
-import motor.motor_asyncio as aiomotor
 
 from murdock.config import DB_CONFIG
 from murdock.log import LOGGER
@@ -18,13 +15,7 @@ class MongoDatabase(Database):
         url = f"mongodb://{DB_CONFIG.host}:{port}"
         self._logger = LOGGER.bind(url=url, db=DB_CONFIG.name)
         self._logger.info("Initializing database connection")
-        conn = aiomotor.AsyncIOMotorClient(
-            url,
-            maxPoolSize=5,
-            io_loop=asyncio.get_event_loop(),
-        )
-        conn.get_io_loop = asyncio.get_event_loop
-        self.db = conn[DB_CONFIG.name]
+        self.db = pymongo.AsyncMongoClient(url, maxPoolSize=5)[DB_CONFIG.name]
 
     async def init(self):
         await self.db.job.create_index([("uid", 1)], unique=True, name="job_uid")
@@ -34,7 +25,7 @@ class MongoDatabase(Database):
 
     async def close(self):
         self._logger.info("Closing database connection")
-        self.db.client.close()
+        await self.db.client.close()
 
     async def insert_job(self, job: MurdockJob):
         # Merge the two contexts

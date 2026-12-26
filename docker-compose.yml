@@ -105,7 +105,7 @@ services:
     networks: [$MURDOCK_DOCKER_NETWORK]
     restart: always
   mongo:
-    image: mongo:4.2.16
+    image: mongo:4.4
     container_name: mongodb-${COMPOSE_PROJECT_NAME}
     volumes:
       - ${MONGODB_BD_DATA_DIR}:/data/db
@@ -116,7 +116,7 @@ services:
     networks: [$MURDOCK_DOCKER_NETWORK]
     restart: always
   mongo-dev:
-    image: mongo:4.2.16
+    image: mongo:4.4
     container_name: mongodb-dev
     ports:
       - 27017:27017

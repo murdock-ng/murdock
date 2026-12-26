@@ -1,6 +1,6 @@
 fastapi[all]
-motor
 httpx
+pymongo
 PyYaml
 aiosmtplib
 prometheus-fastapi-instrumentator
