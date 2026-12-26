@@ -47,14 +47,14 @@ from murdock.github import check_permissions
 
 LOGGER.debug(
     "Configuration:\n"
-    f"\nGLOBAL_CONFIG:\n{json.dumps(GLOBAL_CONFIG.model_dump(), indent=4)}\n"
-    f"\nDB_CONFIG:\n{json.dumps(DB_CONFIG.model_dump(), indent=4)}\n"
-    f"\nNOTIFIER_CONFIG:\n{json.dumps(NOTIFIER_CONFIG.model_dump(), indent=4)}\n"
-    f"\nMAIL_NOTIFIER_CONFIG:\n{json.dumps(MAIL_NOTIFIER_CONFIG.model_dump(), indent=4)}\n"
-    f"\nMATRIX_NOTIFIER_CONFIG:\n{json.dumps(MATRIX_NOTIFIER_CONFIG.model_dump(), indent=4)}\n"
-    f"\nGITHUB_CONFIG:\n{json.dumps(GITHUB_CONFIG.model_dump(), indent=4)}\n"
-    f"\nCI_CONFIG:\n{json.dumps(CI_CONFIG.model_dump(), indent=4)}\n"
-    f"\nMurdock default:\n{json.dumps(MurdockSettings().model_dump(), indent=4)}\n"
+    f"\nGLOBAL_CONFIG:\n{GLOBAL_CONFIG.model_dump_json(indent=4)}\n"
+    f"\nDB_CONFIG:\n{DB_CONFIG.model_dump_json(indent=4)}\n"
+    f"\nNOTIFIER_CONFIG:\n{NOTIFIER_CONFIG.model_dump_json(indent=4)}\n"
+    f"\nMAIL_NOTIFIER_CONFIG:\n{MAIL_NOTIFIER_CONFIG.model_dump_json(indent=4)}\n"
+    f"\nMATRIX_NOTIFIER_CONFIG:\n{MATRIX_NOTIFIER_CONFIG.model_dump_json(indent=4)}\n"
+    f"\nGITHUB_CONFIG:\n{GITHUB_CONFIG.model_dump_json(indent=4)}\n"
+    f"\nCI_CONFIG:\n{CI_CONFIG.model_dump_json(indent=4)}\n"
+    f"\nMurdock default:\n{MurdockSettings().model_dump_json(indent=4)}\n"
 )
 
 
@@ -96,7 +96,7 @@ murdock.instrumentator.instrument(app).expose(app, include_in_schema=False)
 async def github_webhook_handler(request: Request):
     headers = request.headers
     expected_signature = hmac.new(
-        key=bytes(GITHUB_CONFIG.webhook_secret, "utf-8"),
+        key=bytes(GITHUB_CONFIG.webhook_secret.get_secret_value(), "utf-8"),
         msg=(body := await request.body()),
         digestmod=hashlib.sha256,
     ).hexdigest()
@@ -126,7 +126,7 @@ async def github_authenticate_handler(code: str):
             "https://github.com/login/oauth/access_token",
             data={
                 "client_id": GITHUB_CONFIG.app_client_id,
-                "client_secret": GITHUB_CONFIG.app_client_secret,
+                "client_secret": GITHUB_CONFIG.app_client_secret.get_secret_value(),
                 "code": code,
             },
             headers={"Accept": "application/vnd.github.v3+json"},

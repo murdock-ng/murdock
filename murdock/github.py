@@ -79,7 +79,7 @@ async def comment_on_pr(job: MurdockJob):
     )
     request_headers = {
         "Accept": "application/vnd.github.v3+json",
-        "Authorization": f"token {GITHUB_CONFIG.api_token}",
+        "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
     }
     request_data = json.dumps({"body": template.render(**context)})
 
@@ -141,7 +141,7 @@ async def fetch_commit_info(commit: str) -> Optional[CommitModel]:
             f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/commits/{commit}",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
         )
         if response.status_code != 200:
@@ -174,7 +174,7 @@ async def fetch_branch_info(branch: str) -> Optional[CommitModel]:
             f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/branches/{branch}",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
         )
         if response.status_code != 200:
@@ -196,7 +196,7 @@ async def fetch_tag_info(tag: str) -> Optional[CommitModel]:
             f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/git/refs/tags/{tag}",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
         )
         if response.status_code != 200:
@@ -240,7 +240,7 @@ async def set_commit_status(commit: str, status: dict):
             f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/statuses/{commit}",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
             content=json.dumps(status),
         )
@@ -261,7 +261,7 @@ async def fetch_murdock_config(commit: str) -> MurdockSettings:
             f"/contents/.murdock.yml?ref={commit}",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
         )
         if response.status_code != 200:

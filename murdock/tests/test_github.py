@@ -212,7 +212,7 @@ async def test_comment_on_pr(
             f"https://api.github.com/repos/test/repo/issues/123/comments?page={page}",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
         )
     else:
@@ -222,7 +222,7 @@ async def test_comment_on_pr(
             "https://api.github.com/repos/test/repo/issues/123/comments",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
             content=json.dumps({"body": comment}),
         )
@@ -233,7 +233,7 @@ async def test_comment_on_pr(
             "https://api.github.com/repos/test/repo/issues/comments/2",
             headers={
                 "Accept": "application/vnd.github.v3+json",
-                "Authorization": f"token {GITHUB_CONFIG.api_token}",
+                "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
             },
             content=json.dumps({"body": comment}),
         )
@@ -292,7 +292,7 @@ async def test_fetch_commit_info(get, text, code, result):
         f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/commits/123",
         headers={
             "Accept": "application/vnd.github.v3+json",
-            "Authorization": f"token {GITHUB_CONFIG.api_token}",
+            "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
         },
     )
     assert fetch_result == result
@@ -322,7 +322,7 @@ async def test_fetch_branch_info(fetch_commit_info, get, text, code, result):
         f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/branches/test",
         headers={
             "Accept": "application/vnd.github.v3+json",
-            "Authorization": f"token {GITHUB_CONFIG.api_token}",
+            "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
         },
     )
     if code == 200:
@@ -356,7 +356,7 @@ async def test_fetch_tag_info(fetch_commit_info, get, text, code, result):
         f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/git/refs/tags/test",
         headers={
             "Accept": "application/vnd.github.v3+json",
-            "Authorization": f"token {GITHUB_CONFIG.api_token}",
+            "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
         },
     )
     if code == 200:
@@ -420,7 +420,7 @@ async def test_set_commit_status(post, caplog, code, text, status):
         f"https://api.github.com/repos/{GITHUB_CONFIG.repo}/statuses/12345678",
         headers={
             "Accept": "application/vnd.github.v3+json",
-            "Authorization": f"token {GITHUB_CONFIG.api_token}",
+            "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
         },
         content=json.dumps(status),
     )
@@ -512,7 +512,7 @@ async def test_fetch_murdock_config(get, text, code, result):
         "/contents/.murdock.yml?ref=123",
         headers={
             "Accept": "application/vnd.github.v3+json",
-            "Authorization": f"token {GITHUB_CONFIG.api_token}",
+            "Authorization": f"token {GITHUB_CONFIG.api_token.get_secret_value()}",
         },
     )
     assert fetch_result == MurdockSettings(**result)

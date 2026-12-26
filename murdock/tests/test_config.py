@@ -7,6 +7,8 @@ from murdock.config import (
     DatabaseSettings,
     GithubSettings,
     GlobalSettings,
+    MailNotifierSettings,
+    MatrixNotifierSettings,
     MurdockSettings,
     TaskSettings,
 )
@@ -86,3 +88,31 @@ def test_default_dirs_are_not_checked(monkeypatch):
     config = GlobalSettings()
     assert config.scripts_dir == "/var/lib/murdock-scripts"
     assert config.work_dir == "/var/lib/murdock-data"
+
+
+@pytest.mark.parametrize(
+    "settings,field",
+    [
+        (DatabaseSettings, "password"),
+        (GithubSettings, "app_client_secret"),
+        (GithubSettings, "webhook_secret"),
+        (GithubSettings, "api_token"),
+        (MailNotifierSettings, "password"),
+        (MatrixNotifierSettings, "token"),
+    ],
+)
+def test_secrets_are_hidden(monkeypatch, settings, field):
+    monkeypatch.setenv(settings.model_fields[field].alias, "my secret")
+    config = settings()
+    assert getattr(config, field).get_secret_value() == "my secret"
+    assert "my secret" not in config.model_dump_json()
+    assert "my secret" not in repr(config)
+
+
+def test_secrets_are_hidden_in_errors(monkeypatch):
+    monkeypatch.setenv("GITHUB_WEBHOOK_SECRET", "my secret")
+    monkeypatch.delenv("GITHUB_API_TOKEN")
+    with pytest.raises(pydantic.ValidationError) as exc_info:
+        GithubSettings()
+    assert "GITHUB_API_TOKEN" in str(exc_info.value)
+    assert "my secret" not in str(exc_info.value)

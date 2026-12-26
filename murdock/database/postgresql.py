@@ -215,7 +215,7 @@ class PostgresDatabase(Database):
             "port": self._port,
             "user": DB_CONFIG.user,
             "database": DB_CONFIG.name,
-            "password": DB_CONFIG.password,
+            "password": DB_CONFIG.password.get_secret_value(),
         }
 
         self._logger.info("Initializing PostgreSQL database connection")

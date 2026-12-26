@@ -8,6 +8,7 @@ import aiosmtplib
 from httpx import Response, ReadTimeout
 from prometheus_client import REGISTRY
 
+from ..config import MatrixNotifierSettings
 from ..job import MurdockJob
 from ..models import CommitModel, PullRequestInfo
 from ..notify import Notifier, MailNotifier, MatrixNotifier
@@ -192,6 +193,9 @@ def clear_prometheus_registry():
         ),
     ],
 )
+@mock.patch(
+    "murdock.notify.MatrixNotifier._get_member_id", mock.AsyncMock(return_value=None)
+)
 @mock.patch("httpx.AsyncClient.post")
 @mock.patch("aiosmtplib.send")
 async def test_notify(
@@ -224,6 +228,48 @@ async def test_notify(
         mail_send.assert_called_once()
     else:
         mail_send.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "token,headers",
+    [
+        pytest.param("my token", {"Authorization": "Bearer my token"}, id="token"),
+        pytest.param("", {}, id="no_token"),
+    ],
+)
+@pytest.mark.parametrize(
+    "code,author,member_id",
+    [
+        pytest.param(200, "test_user", "@test:matrix.org", id="found"),
+        pytest.param(200, "other_user", None, id="not_found"),
+        pytest.param(401, "test_user", None, id="error"),
+    ],
+)
+@mock.patch("httpx.AsyncClient.get")
+@mock.patch("httpx.AsyncClient.post")
+async def test_notify_matrix_requests(
+    matrix_post, matrix_get, code, author, member_id, token, headers
+):
+    members = {"joined": {"@test:matrix.org": {"display_name": "test_user"}}}
+    matrix_get.return_value = Response(code, text=json.dumps(members))
+    matrix_post.return_value = Response(200, text=json.dumps({"details": "ok"}))
+    matrix_notifier = MatrixNotifier()
+    matrix_notifier.config = MatrixNotifierSettings(
+        MURDOCK_NOTIFIER_MATRIX_ROOM="!room:matrix.org",
+        MURDOCK_NOTIFIER_MATRIX_TOKEN=token,
+    )
+    job = MurdockJob(commit, pr=prinfo.model_copy(update={"user": author}))
+    job.state = "passed"
+    await matrix_notifier.notify(job)
+    # The token must not be in the URLs, which are logged by httpx
+    base_url = "https://matrix.org/_matrix/client/v3/rooms/%21room:matrix.org"
+    matrix_get.assert_called_once_with(f"{base_url}/joined_members", headers=headers)
+    assert matrix_post.call_args.args == (f"{base_url}/send/m.room.message",)
+    assert matrix_post.call_args.kwargs["headers"] == headers
+    content = json.loads(matrix_post.call_args.kwargs["content"])["formatted_body"]
+    assert f"@{author}" in content
+    assert (f"https://matrix.to/#/{member_id}" in content) is (member_id is not None)
 
 
 @pytest.mark.asyncio

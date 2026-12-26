@@ -7,6 +7,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    SecretStr,
     field_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,8 +26,11 @@ class EnvSettings(BaseSettings):
     """Settings of the server, from the environment or from the .env file."""
 
     # The same .env file is used for all settings, so each class ignores the
-    # variables of the other ones. The default directories are not checked.
-    model_config = SettingsConfigDict(extra="ignore", validate_default=False)
+    # variables of the other ones. The default directories are not checked. The
+    # errors don't show the values, some of them are secrets.
+    model_config = SettingsConfigDict(
+        extra="ignore", validate_default=False, hide_input_in_errors=True
+    )
 
 
 class RepositorySettings(BaseModel):
@@ -41,15 +45,17 @@ class DatabaseSettings(EnvSettings):
     port: int = Field(alias="MURDOCK_DB_PORT", default=0)
     name: str = Field(alias="MURDOCK_DB_NAME", default="murdock")
     user: str = Field(alias="MURDOCK_DB_AUTH_USER", default="murdock")
-    password: str = Field(alias="MURDOCK_DB_AUTH_PASSWORD", default="hunter2")
+    password: SecretStr = Field(
+        alias="MURDOCK_DB_AUTH_PASSWORD", default=SecretStr("hunter2")
+    )
 
 
 class GithubSettings(EnvSettings):
     app_client_id: str = Field(alias="MURDOCK_GITHUB_APP_CLIENT_ID")
-    app_client_secret: str = Field(alias="MURDOCK_GITHUB_APP_CLIENT_SECRET")
+    app_client_secret: SecretStr = Field(alias="MURDOCK_GITHUB_APP_CLIENT_SECRET")
     repo: str = Field(alias="GITHUB_REPO")
-    webhook_secret: str = Field(alias="GITHUB_WEBHOOK_SECRET")
-    api_token: str = Field(alias="GITHUB_API_TOKEN")
+    webhook_secret: SecretStr = Field(alias="GITHUB_WEBHOOK_SECRET")
+    api_token: SecretStr = Field(alias="GITHUB_API_TOKEN")
 
 
 class CISettings(EnvSettings):
@@ -66,12 +72,16 @@ class MailNotifierSettings(EnvSettings):
     port: int = Field(alias="MURDOCK_NOTIFIER_MAIL_PORT", default=25)
     use_tls: bool = Field(alias="MURDOCK_NOTIFIER_MAIL_USE_TLS", default=True)
     username: str = Field(alias="MURDOCK_NOTIFIER_MAIL_USERNAME", default="")
-    password: str = Field(alias="MURDOCK_NOTIFIER_MAIL_PASSWORD", default="")
+    password: SecretStr = Field(
+        alias="MURDOCK_NOTIFIER_MAIL_PASSWORD", default=SecretStr("")
+    )
 
 
 class MatrixNotifierSettings(EnvSettings):
     room: str = Field(alias="MURDOCK_NOTIFIER_MATRIX_ROOM", default="")
-    token: str = Field(alias="MURDOCK_NOTIFIER_MATRIX_TOKEN", default="")
+    token: SecretStr = Field(
+        alias="MURDOCK_NOTIFIER_MATRIX_TOKEN", default=SecretStr("")
+    )
 
 
 class NotifierSettings(EnvSettings):
