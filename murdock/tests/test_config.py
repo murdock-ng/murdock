@@ -116,3 +116,12 @@ def test_secrets_are_hidden_in_errors(monkeypatch):
         GithubSettings()
     assert "GITHUB_API_TOKEN" in str(exc_info.value)
     assert "my secret" not in str(exc_info.value)
+
+
+@pytest.mark.parametrize("variable", ["MURDOCK_LOG_LEVEL", "UVICORN_LOG_LEVEL"])
+def test_log_levels_are_upper_case(monkeypatch, variable):
+    # The logging module doesn't know the lower case names
+    monkeypatch.setenv(variable, "info")
+    config = GlobalSettings()
+    assert "INFO" in [config.log_level, config.uvicorn_access_log_output]
+    assert "info" not in [config.log_level, config.uvicorn_access_log_output]

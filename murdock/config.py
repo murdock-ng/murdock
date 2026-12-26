@@ -8,6 +8,7 @@ from pydantic import (
     ConfigDict,
     Field,
     SecretStr,
+    StringConstraints,
     field_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,9 @@ def _number_to_str(value: Any) -> Any:
 # Environment variables of a job. The numbers and booleans of the YAML and JSON
 # sources are converted to strings.
 EnvVars = Dict[str, Annotated[str, BeforeValidator(_number_to_str)]]
+
+# The logging module only accepts the upper case names
+LogLevel = Annotated[str, StringConstraints(to_upper=True)]
 
 
 class EnvSettings(BaseSettings):
@@ -123,8 +127,10 @@ class GlobalSettings(EnvSettings):
     )
     num_workers: int = Field(alias="MURDOCK_NUM_WORKERS", default=1)
     custom_env: EnvVars = Field(alias="MURDOCK_CUSTOM_ENV", default=dict())
-    log_level: str = Field(alias="MURDOCK_LOG_LEVEL", default="DEBUG")
-    uvicorn_access_log_output: str = Field(alias="UVICORN_LOG_LEVEL", default="INFO")
+    log_level: LogLevel = Field(alias="MURDOCK_LOG_LEVEL", default="DEBUG")
+    uvicorn_access_log_output: LogLevel = Field(
+        alias="UVICORN_LOG_LEVEL", default="INFO"
+    )
     log_output: str = Field(alias="MURDOCK_LOG_OUTPUT", default="console")
     max_finished_length_default: int = Field(
         alias="MURDOCK_MAX_FINISHED_LENGTH_DEFAULT", default=25
