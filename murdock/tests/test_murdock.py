@@ -1,10 +1,11 @@
 import asyncio
+import copy
 import json
 import logging
 import os
 from datetime import datetime
 
-from fastapi import WebSocket
+from fastapi import WebSocket, WebSocketDisconnect
 from prometheus_client import REGISTRY
 
 from murdock.murdock import Murdock
@@ -55,6 +56,19 @@ async def test_shutdown(caplog, murdock_mockdb):
     assert "Shutting down Murdock" in caplog.text
     murdock_mockdb.db.close.assert_called_once()
     mock_socket.close.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_notify_disconnected_client(caplog, murdock_mockdb):
+    disconnected = mock.Mock(spec=WebSocket)
+    disconnected.send_text.side_effect = WebSocketDisconnect(1006)
+    client = mock.Mock(spec=WebSocket)
+    murdock_mockdb.add_ws_client(disconnected)
+    murdock_mockdb.add_ws_client(client)
+    await murdock_mockdb.notify_message_to_clients("test")
+    client.send_text.assert_called_once_with("test")
+    assert "Could not send msg to websocket client" in caplog.text
+    assert murdock_mockdb.clients == [client]
 
 
 TEST_SCRIPT = """#!/bin/bash
@@ -480,6 +494,35 @@ async def test_handle_pr_event_missing_commit_info(
     fetch_commit.assert_called_once()
     assert "Handle pull request event" in caplog.text
     assert "'error': 'Cannot fetch commit information'" in caplog.text
+
+
+@pytest.mark.asyncio
+@mock.patch("murdock.murdock.fetch_murdock_config")
+@mock.patch("murdock.murdock.fetch_commit_info")
+@mock.patch("murdock.murdock.Murdock.add_job_to_queue")
+async def test_handle_pr_event_merge_commit_not_computed(
+    queued, fetch_commit, fetch_config, murdock_mockdb
+):
+    # GitHub sends null values as long as it has not tried to merge the PR
+    event = copy.deepcopy(pr_event)
+    event["action"] = "synchronize"
+    event["pull_request"].update(
+        {
+            "merge_commit_sha": None,
+            "mergeable": None,
+            "labels": [{"name": CI_CONFIG.ready_label}],
+        }
+    )
+    fetch_config.return_value = MurdockSettings()
+    fetch_commit.return_value = CommitModel(
+        sha="abcdef", tree="test_tree", message="test", author="me"
+    )
+    murdock_mockdb.db.update_jobs.return_value = 0
+    await murdock_mockdb.handle_pull_request_event(event)
+    queued.assert_called_once()
+    job = queued.call_args[0][0]
+    assert job.pr.merge_commit is None
+    assert "CI_MERGE_COMMIT" not in job.env
 
 
 @pytest.mark.asyncio
@@ -1140,6 +1183,26 @@ async def test_branch_manual_job(
     else:
         schedule_job.assert_not_called()
         assert job_model is None
+
+
+@pytest.mark.asyncio
+@mock.patch("murdock.murdock.fetch_user_login")
+@mock.patch("murdock.murdock.fetch_murdock_config")
+@mock.patch("murdock.murdock.fetch_branch_info")
+@mock.patch("murdock.murdock.Murdock.schedule_job")
+async def test_manual_job_env_values_are_strings(
+    _, fetch_branch_info, fetch_murdock_config, fetch_user_login, murdock_mockdb
+):
+    fetch_branch_info.return_value = CommitModel(
+        sha="test_sha", tree="test_tree", message="test message", author="test_user"
+    )
+    fetch_murdock_config.return_value = MurdockSettings()
+    fetch_user_login.return_value = "test_login"
+    param = ManualJobBranchParamModel(branch="test", env={"INT": 42, "BOOL": True})
+    job_model = await murdock_mockdb.start_branch_job("token", param)
+    assert job_model.user_env == {"INT": "42", "BOOL": "True"}
+    assert job_model.env["INT"] == "42"
+    assert job_model.env["BOOL"] == "True"
 
 
 @pytest.mark.asyncio

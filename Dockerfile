@@ -1,31 +1,19 @@
-FROM ubuntu:latest
+FROM python:3.14-slim
 
 LABEL maintainer="alexandre.abadie@inria.fr"
 
-# Install tools required by the build.sh script
+# The docker client starts the jobs in their own containers
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        build-essential \
-        libsystemd-dev \
-	libpython3-dev \
-        python3-pip \
-        docker.io \
-        && \
+    apt-get install -y --no-install-recommends docker-cli && \
     apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# Install Murdock dependencies
-COPY requirements.txt /tmp/requirements.txt
-RUN python3 -m pip install --upgrade pip && \
-    python3 -m pip install -r /tmp/requirements.txt && \
-    rm -f /tmp/requirements.txt
+WORKDIR /var/lib/murdock
 
-# No need to keep these around
-RUN apt purge -y --auto-remove \
-        build-essential \
-        libsystemd-dev \
-	libpython3-dev
-
-RUN mkdir -p /var/lib/{murdock,murdock-data}
+# The editable mode keeps a single copy of the code, the one that
+# docker-compose.yml replaces with the code of the host
+COPY pyproject.toml README.md LICENSE murdock.py ./
+COPY murdock ./murdock
+RUN python3 -m pip install --no-cache-dir -e .[systemd]
 
 ARG UID=1000
 ARG GID=1000
@@ -34,7 +22,6 @@ RUN groupadd --gid ${GID} murdock
 RUN useradd --home-dir /var/lib/murdock --shell /bin/bash --uid ${UID} --gid ${GID} murdock
 USER murdock
 
-WORKDIR /var/lib/murdock
 EXPOSE 8000
 
 ENTRYPOINT ["./murdock.py"]

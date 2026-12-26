@@ -5,14 +5,13 @@ import time
 import uuid
 
 from datetime import datetime, timedelta, timezone
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from murdock.config import GLOBAL_CONFIG, CI_CONFIG, GITHUB_CONFIG
 from murdock.log import LOGGER
 from murdock.models import PullRequestInfo, CommitModel, JobModel
 from murdock.config import MurdockSettings
 from murdock.task import Task
-
 
 UNSAFE_ENVS = ["CI_JOB_TOKEN", "CI_SCRIPTS_DIR"]
 
@@ -26,7 +25,7 @@ class MurdockJob:
         config: MurdockSettings = MurdockSettings(),
         trigger: Optional[str] = "api",
         triggered_by: Optional[str] = None,
-        user_env: Optional[dict] = None,
+        user_env: Optional[Dict[str, str]] = None,
     ):
         self.trigger: Optional[str] = trigger
         self.triggered_by: Optional[str] = triggered_by
@@ -156,7 +155,7 @@ class MurdockJob:
 
     @staticmethod
     def to_db_entry(job):
-        return job.model().dict(exclude_none=True)
+        return job.model().model_dump(exclude_none=True)
 
     @staticmethod
     def finished_model(entry: dict) -> JobModel:

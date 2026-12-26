@@ -78,6 +78,8 @@ stdlib_config = {
             "level": GLOBAL_CONFIG.uvicorn_access_log_output,
             "propagate": True,
         },
+        # All commands and heartbeats are logged with the DEBUG level
+        "pymongo": {"level": "INFO"},
     },
 }
 logging.config.dictConfig(stdlib_config)

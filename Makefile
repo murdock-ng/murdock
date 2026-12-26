@@ -13,8 +13,8 @@ clone-frontend:
 	fi
 
 build-frontend: init-env clone-frontend
-	docker-compose run frontend-build
+	docker compose run frontend-build
 
 deploy: init-env
-	docker-compose stop
-	docker-compose up -d
+	docker compose stop
+	docker compose up -d

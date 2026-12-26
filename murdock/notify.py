@@ -18,8 +18,7 @@ from murdock.config import MAIL_NOTIFIER_CONFIG, MATRIX_NOTIFIER_CONFIG, NOTIFIE
 
 class NotifierBase(ABC):
     @abstractmethod
-    async def notify(self, job: MurdockJob):
-        ...  # pragma: no cover
+    async def notify(self, job: MurdockJob): ...  # pragma: no cover
 
 
 class MailNotifier(NotifierBase):
@@ -43,7 +42,7 @@ class MailNotifier(NotifierBase):
                 port=self.config.port,
                 start_tls=self.config.use_tls,
                 username=self.config.username,
-                password=self.config.password,
+                password=self.config.password.get_secret_value(),
             )
         except (
             aiosmtplib.errors.SMTPAuthenticationError,
@@ -59,12 +58,18 @@ class MailNotifier(NotifierBase):
 class MatrixNotifier(NotifierBase):
     config = MATRIX_NOTIFIER_CONFIG
 
+    @property
+    def _headers(self) -> dict:
+        token = self.config.token.get_secret_value()
+        return {"Authorization": f"Bearer {token}"} if token else {}
+
     async def _get_member_id(self, author: str) -> Optional[str]:
         try:
             async with httpx.AsyncClient() as client:
                 response = await client.get(
                     f"https://matrix.org/_matrix/client/v3/rooms/%21{self.config.room[1:]}"
-                    f"/joined_members?access_token={self.config.token}",
+                    "/joined_members",
+                    headers=self._headers,
                 )
                 if response.status_code != 200:
                     LOGGER.debug(
@@ -123,7 +128,8 @@ class MatrixNotifier(NotifierBase):
             async with httpx.AsyncClient() as client:
                 response = await client.post(
                     f"https://matrix.org/_matrix/client/v3/rooms/%21{self.config.room[1:]}"
-                    f"/send/m.room.message?access_token={self.config.token}",
+                    "/send/m.room.message",
+                    headers=self._headers,
                     content=json.dumps(
                         {
                             "msgtype": "m.text",

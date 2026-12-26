@@ -113,19 +113,16 @@ class PostgresDatabase(Database):
 
     @staticmethod
     async def _load_extensions(conn):
-        await conn.execute(
-            """
+        await conn.execute("""
             CREATE EXTENSION IF NOT EXISTS hstore;
-            """
-        )
+            """)
 
     async def _create_schema(self):
         async with self.db_pool.acquire() as conn:
             await self._load_extensions(conn)
 
             # Conditionally add new enum types
-            await conn.execute(
-                """
+            await conn.execute("""
                 DO $$
                 BEGIN
                     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'result_state') THEN
@@ -134,10 +131,8 @@ class PostgresDatabase(Database):
                     END IF;
                 END
                 $$;
-                """
-            )
-            await conn.execute(
-                """
+                """)
+            await conn.execute("""
                 DO $$
                 BEGIN
                     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'pr_state') THEN
@@ -146,12 +141,10 @@ class PostgresDatabase(Database):
                     END IF;
                 END
                 $$;
-                """
-            )
+                """)
 
             # Create main table
-            await conn.execute(
-                """
+            await conn.execute("""
                 CREATE TABLE IF NOT EXISTS jobs(
                     id serial PRIMARY KEY,
                     uuid UUID UNIQUE NOT NULL,
@@ -177,12 +170,10 @@ class PostgresDatabase(Database):
                     triggered_by TEXT,
                     artifacts TEXT[] DEFAULT '{}'::TEXT[]
                     );
-                """
-            )
+                """)
 
             # Create all indexes used with search queries
-            await conn.execute(
-                """
+            await conn.execute("""
                 CREATE INDEX IF NOT EXISTS prinfo_number_idx ON jobs (prinfo_number);
                 CREATE INDEX IF NOT EXISTS pr_state_idx ON jobs USING HASH (prinfo_state);
                 CREATE INDEX IF NOT EXISTS creation_time_idx ON jobs (creation_time);
@@ -194,8 +185,7 @@ class PostgresDatabase(Database):
                 CREATE INDEX IF NOT EXISTS commit_tree_idx ON jobs USING HASH (commit_tree);
                 CREATE INDEX IF NOT EXISTS commit_author_idx ON jobs USING HASH (commit_author);
                 CREATE INDEX IF NOT EXISTS prinfo_idx ON jobs USING HASH ((prinfo IS NOT NULL));
-                """
-            )
+                """)
 
     @staticmethod
     async def _init_conn(conn: asyncpg.Connection):
@@ -225,7 +215,7 @@ class PostgresDatabase(Database):
             "port": self._port,
             "user": DB_CONFIG.user,
             "database": DB_CONFIG.name,
-            "password": DB_CONFIG.password,
+            "password": DB_CONFIG.password.get_secret_value(),
         }
 
         self._logger.info("Initializing PostgreSQL database connection")
@@ -260,7 +250,7 @@ class PostgresDatabase(Database):
         prinfo_state = None
         prinfo = None
         if job.prinfo is not None:
-            prinfo = job.prinfo.dict()
+            prinfo = job.prinfo.model_dump()
             prinfo_number = prinfo.pop("number")
             prinfo_state = prinfo.pop("state")
         runtime = timedelta(seconds=job.runtime) if job.runtime is not None else None
@@ -340,8 +330,9 @@ class PostgresDatabase(Database):
         limit_condition = (
             f" LIMIT {int(query.limit)}" if query.limit is not None else ""
         )
-        sql_query = (  # nosec - Only uses argument in query (keep it that way!)
-            "SELECT * FROM jobs "
+        # Only uses argument in query (keep it that way!)
+        sql_query = (
+            "SELECT * FROM jobs "  # nosec B608
             + condition
             + " ORDER BY creation_time DESC"
             + limit_condition
@@ -378,12 +369,12 @@ class PostgresDatabase(Database):
 
     def _update_prinfo_job(self, field: str) -> str:
         jsonb_field = field.split(".", maxsplit=1)[1]
-        return f"UPDATE JOBS SET prinfo = JSONB_SET(COALESCE(prinfo, '{{}}'), '{{{jsonb_field}}}', $1) "  # nosec - postgres_field is protected and the rest is supplied as argument
+        # postgres_field is protected and the rest is supplied as argument
+        return f"UPDATE JOBS SET prinfo = JSONB_SET(COALESCE(prinfo, '{{}}'), '{{{jsonb_field}}}', $1) "  # nosec B608
 
     def _sql_query_regular_field(self, field: str) -> str:
-        return (  # nosec - postgres_field is protected and the rest is supplied as argument
-            f"UPDATE jobs SET {field} = $1 "
-        )
+        # postgres_field is protected and the rest is supplied as argument
+        return f"UPDATE jobs SET {field} = $1 "  # nosec B608
 
     async def update_jobs(self, query: JobQueryModel, field: str, value: Any) -> int:
         postgres_field = self._to_postgres_field(field)
@@ -400,15 +391,15 @@ class PostgresDatabase(Database):
 
     async def count_jobs(self, query: JobQueryModel) -> int:
         condition, args = self._gen_condition_clause(query, nargs=1)
-        sql_query = (  # nosec - Only static strings
-            "SELECT COUNT(1) FROM jobs " + condition
-        )
+        # Only static strings
+        sql_query = "SELECT COUNT(1) FROM jobs " + condition  # nosec B608
         async with self.db_pool.acquire() as conn:
             count = await conn.fetchval(sql_query, *args)
         return count
 
     async def delete_jobs(self, query: JobQueryModel):
         condition, args = self._gen_condition_clause(query, nargs=1)
-        sql_query = "DELETE FROM jobs " + condition  # nosec - Only static strings
+        # Only static strings
+        sql_query = "DELETE FROM jobs " + condition  # nosec B608
         async with self.db_pool.acquire() as conn:
             await conn.execute(sql_query, *args)

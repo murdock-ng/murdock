@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   murdock:
     user: ${MURDOCK_USER_UID}:${MURDOCK_DOCKER_GID}
@@ -70,7 +68,7 @@ services:
     networks: [$MURDOCK_DOCKER_NETWORK]
     restart: always
   frontend-build:
-    image: node:16.9.1
+    image: node:26
     volumes:
       - ${MURDOCK_HTML_DIR}:/frontend
     environment:
@@ -82,7 +80,7 @@ services:
     command: >
       /bin/sh -c "
         cd /frontend &&
-        npm install &&
+        npm ci &&
         npm run build
       "
     profiles: ["setup"]
@@ -105,7 +103,7 @@ services:
     networks: [$MURDOCK_DOCKER_NETWORK]
     restart: always
   mongo:
-    image: mongo:4.2.16
+    image: mongo:4.4
     container_name: mongodb-${COMPOSE_PROJECT_NAME}
     volumes:
       - ${MONGODB_BD_DATA_DIR}:/data/db
@@ -116,7 +114,7 @@ services:
     networks: [$MURDOCK_DOCKER_NETWORK]
     restart: always
   mongo-dev:
-    image: mongo:4.2.16
+    image: mongo:4.4
     container_name: mongodb-dev
     ports:
       - 27017:27017
@@ -130,7 +128,7 @@ services:
       - ${MURDOCK_PORT}:8081
       - 9982:9982
     volumes:
-      - ${PWD}/traefik:/etc/traefik
+      - ./traefik:/etc/traefik
     environment:
       - MURDOCK_PROJECT=${COMPOSE_PROJECT_NAME}
     logging:

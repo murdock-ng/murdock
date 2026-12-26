@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
-from murdock.config import GLOBAL_CONFIG
+from murdock.config import GLOBAL_CONFIG, EnvVars
 
 
 class PullRequestInfo(BaseModel):
@@ -16,7 +16,7 @@ class PullRequestInfo(BaseModel):
         None,
         title="Pull Request number",
     )
-    merge_commit: str = Field(
+    merge_commit: Optional[str] = Field(
         None,
         title="SHA value of the merged commit",
     )
@@ -48,12 +48,12 @@ class PullRequestInfo(BaseModel):
         None,
         title="True if the pull request is mergeable, False otherwise",
     )
-    labels: list[str] = Field(
+    labels: List[str] = Field(
         None,
         title="List of Github labels assigned to the pull request",
     )
-    state: str = Field(None, title="State of the pull request on GitHub")
-    is_merged: bool = Field(None, title="Wether the pull request or not")
+    state: Optional[str] = Field(None, title="State of the pull request on GitHub")
+    is_merged: Optional[bool] = Field(None, title="Wether the pull request or not")
 
 
 class CommitModel(BaseModel):
@@ -61,7 +61,7 @@ class CommitModel(BaseModel):
         None,
         title="SHA value of the commit to process",
     )
-    tree: str = Field(
+    tree: Optional[str] = Field(
         None,
         title="SHA value of the commit tree",
     )
@@ -108,7 +108,7 @@ class JobModel(BaseModel):
         None,
         title="Status of the job",
     )
-    state: str = Field(
+    state: Optional[str] = Field(
         None,
         title="State of a job (queued, running, passed, errored or stopped)",
     )
@@ -130,11 +130,11 @@ class JobModel(BaseModel):
     triggered_by: Optional[str] = Field(
         None, title="Github user who triggered the job creation"
     )
-    env: Optional[dict[str, str]] = Field(
+    env: Optional[EnvVars] = Field(
         None,
         title="Dictionnary of environment variables attached to the job",
     )
-    user_env: Optional[dict[str, str]] = Field(
+    user_env: Optional[EnvVars] = Field(
         None,
         title="User defined dictionnary of environment variables atteched to the job",
     )
@@ -149,7 +149,7 @@ class JobModel(BaseModel):
 
 
 class ManualJobParamModel(BaseModel):
-    env: Optional[dict] = Field(
+    env: Optional[EnvVars] = Field(
         default=None, title="List of custom environment variables to pass to the job"
     )
     fasttrack: Optional[bool] = Field(

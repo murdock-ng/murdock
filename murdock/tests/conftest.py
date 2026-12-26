@@ -1,5 +1,6 @@
-import asyncio
+import subprocess
 import pytest
+import pytest_asyncio
 from xprocess import ProcessStarter
 from murdock.murdock import Murdock
 from murdock.database import Database
@@ -11,8 +12,8 @@ from prometheus_client import REGISTRY
 @pytest.fixture
 def mongodb(xprocess):
     class Starter(ProcessStarter):
-        pattern = "index build: done building index*"
-        args = ["docker", "run", "--rm", "-p", "27017:27017", "mongo:4.2.16"]
+        pattern = "Waiting for connections"
+        args = ["docker", "run", "--rm", "-p", "27017:27017", "mongo:4.4"]
         terminate_on_interrupt = True
         timeout = 10
 
@@ -29,6 +30,8 @@ def postgresql(xprocess):
             "docker",
             "run",
             "--rm",
+            "--name",
+            "murdock-test-postgresql",
             "-e",
             "POSTGRES_PASSWORD=hunter2",
             "-e",
@@ -39,6 +42,11 @@ def postgresql(xprocess):
         ]
         terminate_on_interrupt = True
         timeout = 10
+
+        def startup_check(self):
+            # The server restarts when the init process is complete
+            command = ["docker", "exec", "murdock-test-postgresql", "pg_isready"]
+            return subprocess.run(command, capture_output=True).returncode == 0
 
     xprocess.ensure("postgres", Starter)
     yield
@@ -53,8 +61,8 @@ def clear_prometheus_registry():
         REGISTRY.unregister(collector)
 
 
-@pytest.fixture(params=["postgresql", "mongodb"])
-def murdock(request, clear_prometheus_registry):
+@pytest_asyncio.fixture(params=["postgresql", "mongodb"])
+async def murdock(request, clear_prometheus_registry):
     args = {}
     marker = request.node.get_closest_marker("murdock_args")
     if marker is not None:
@@ -63,7 +71,7 @@ def murdock(request, clear_prometheus_registry):
     request.getfixturevalue(request.param)
     murdock = Murdock(database_type=request.param, **args)
     yield murdock
-    asyncio.get_event_loop().run_until_complete(murdock.shutdown())
+    await murdock.shutdown()
 
 
 @pytest.fixture

@@ -1,0 +1,99 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "murdock"
+version = "0.1.0"
+description = "A simple continuous integration server written in Python"
+readme = "README.md"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "aiosmtplib>=5.1",
+    "asyncpg>=0.32",
+    "fastapi>=0.168",
+    "httpx>=0.29,<1",
+    "jinja2>=3.1",
+    "orjson>=3.13",
+    "prometheus-client>=0.27",
+    "prometheus-fastapi-instrumentator>=8.1",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "pymongo>=4.20,<5",
+    "pyyaml>=6.0",
+    "structlog>=26.1",
+    "uvicorn[standard]>=0.58",
+]
+
+[project.optional-dependencies]
+# Required to send the logs to journald (MURDOCK_LOG_OUTPUT=journal)
+systemd = ["cysystemd>=2.0"]
+
+[project.urls]
+Repository = "https://github.com/murdock-ng/murdock"
+
+[dependency-groups]
+test = [
+    # Used by the test client of FastAPI
+    "httpx2>=2.18",
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "pytest-cov>=7.1",
+    "pytest-xprocess>=1.0",
+]
+style = [
+    "bandit>=1.9,<2",
+    # The style of black only changes with the year
+    "black>=26.1,<27",
+    "flake8>=7.3,<8",
+    "mypy>=2.5,<3",
+    "types-PyYAML",
+]
+
+[tool.setuptools]
+packages = ["murdock", "murdock.database", "murdock.templates"]
+
+[tool.setuptools.package-data]
+"murdock.templates" = ["*.j2"]
+
+[tool.pytest.ini_options]
+addopts = [
+    "-vv",
+    "--doctest-modules",
+    "--cov=murdock",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+]
+testpaths = ["murdock"]
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "murdock_args: Arguments passed to the murdock constructor in the fixture",
+]
+
+[tool.mypy]
+ignore_missing_imports = true
+
+[tool.tox]
+requires = ["tox>=4.25"]
+env_list = ["test", "style"]
+
+[tool.tox.env.test]
+description = "Run the unit tests, docker is needed for the databases"
+package = "editable"
+dependency_groups = ["test"]
+set_env = { file = ".devdata.env" }
+pass_env = ["DOCKER_*"]
+commands = [["pytest", { replace = "posargs", extend = true }]]
+
+[tool.tox.env.style]
+description = "Check the code style and the types"
+skip_install = true
+dependency_groups = ["style"]
+commands = [
+    ["flake8"],
+    ["black", "--check", "--diff", "."],
+    ["mypy", "--show-error-codes", "--pretty", "--show-error-context", "."],
+    ["bandit", "-r", "murdock", "-x", "murdock/tests"],
+]

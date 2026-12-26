@@ -7,8 +7,7 @@ from datetime import datetime, timezone
 
 from typing import List, Optional, Union, Dict
 
-import websockets
-from fastapi import WebSocket
+from fastapi import WebSocket, WebSocketDisconnect
 from prometheus_fastapi_instrumentator import Instrumentator
 import prometheus_client
 import structlog.contextvars
@@ -36,7 +35,6 @@ from murdock.github import (
 )
 from murdock.database import database
 from murdock.notify import Notifier
-
 
 ALLOWED_ACTIONS = [
     "edited",
@@ -627,9 +625,11 @@ class Murdock:
     async def _send_text_safe(self, client: WebSocket, msg: str):
         try:
             await client.send_text(msg)
-        except websockets.exceptions.ConnectionClosedError as exc:
-            LOGGER.warning("Could send msg to websocket client", exception=repr(exc))
-            await asyncio.sleep(0.1)
+        except WebSocketDisconnect as exc:
+            LOGGER.warning(
+                "Could not send msg to websocket client", exception=repr(exc)
+            )
+            self.remove_ws_client(client)
 
     async def notify_line_update(self, job: MurdockJob, line: str):
         msg = json.dumps({"cmd": "output", "uid": job.uid, "line": line})

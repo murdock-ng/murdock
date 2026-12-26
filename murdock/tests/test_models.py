@@ -5,7 +5,6 @@ import pytest
 
 from murdock.models import JobQueryModel
 
-
 test_date_before = datetime.combine(
     datetime.strptime("2021-09-03", "%Y-%m-%d"),
     dtime(hour=23, minute=59, second=59, microsecond=999),
