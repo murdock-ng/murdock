@@ -330,8 +330,9 @@ class PostgresDatabase(Database):
         limit_condition = (
             f" LIMIT {int(query.limit)}" if query.limit is not None else ""
         )
-        sql_query = (  # nosec - Only uses argument in query (keep it that way!)
-            "SELECT * FROM jobs "
+        # Only uses argument in query (keep it that way!)
+        sql_query = (
+            "SELECT * FROM jobs "  # nosec B608
             + condition
             + " ORDER BY creation_time DESC"
             + limit_condition
@@ -368,12 +369,12 @@ class PostgresDatabase(Database):
 
     def _update_prinfo_job(self, field: str) -> str:
         jsonb_field = field.split(".", maxsplit=1)[1]
-        return f"UPDATE JOBS SET prinfo = JSONB_SET(COALESCE(prinfo, '{{}}'), '{{{jsonb_field}}}', $1) "  # nosec - postgres_field is protected and the rest is supplied as argument
+        # postgres_field is protected and the rest is supplied as argument
+        return f"UPDATE JOBS SET prinfo = JSONB_SET(COALESCE(prinfo, '{{}}'), '{{{jsonb_field}}}', $1) "  # nosec B608
 
     def _sql_query_regular_field(self, field: str) -> str:
-        return (  # nosec - postgres_field is protected and the rest is supplied as argument
-            f"UPDATE jobs SET {field} = $1 "
-        )
+        # postgres_field is protected and the rest is supplied as argument
+        return f"UPDATE jobs SET {field} = $1 "  # nosec B608
 
     async def update_jobs(self, query: JobQueryModel, field: str, value: Any) -> int:
         postgres_field = self._to_postgres_field(field)
@@ -390,15 +391,15 @@ class PostgresDatabase(Database):
 
     async def count_jobs(self, query: JobQueryModel) -> int:
         condition, args = self._gen_condition_clause(query, nargs=1)
-        sql_query = (  # nosec - Only static strings
-            "SELECT COUNT(1) FROM jobs " + condition
-        )
+        # Only static strings
+        sql_query = "SELECT COUNT(1) FROM jobs " + condition  # nosec B608
         async with self.db_pool.acquire() as conn:
             count = await conn.fetchval(sql_query, *args)
         return count
 
     async def delete_jobs(self, query: JobQueryModel):
         condition, args = self._gen_condition_clause(query, nargs=1)
-        sql_query = "DELETE FROM jobs " + condition  # nosec - Only static strings
+        # Only static strings
+        sql_query = "DELETE FROM jobs " + condition  # nosec B608
         async with self.db_pool.acquire() as conn:
             await conn.execute(sql_query, *args)

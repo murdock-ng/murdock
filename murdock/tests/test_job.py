@@ -394,13 +394,13 @@ def test_uuid():
 
 def test_start_time_timezone():
     job = MurdockJob(commit)
-    timestamp = datetime.datetime.utcnow()
+    timestamp = datetime.datetime.now()
     with pytest.raises(ValueError):
         job.set_start_time(timestamp)
 
 
 def test_stop_time_timezone():
     job = MurdockJob(commit)
-    timestamp = datetime.datetime.utcnow()
+    timestamp = datetime.datetime.now()
     with pytest.raises(ValueError):
         job.set_stop_time(timestamp)
